@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Smart Home</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <!-- CDN libraries with local fallback -->
+    <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <!-- Local fallback libraries -->
+    <script src="js/lib/mqtt.min.js" onerror="this.src='https://unpkg.com/mqtt@5/dist/mqtt.min.js'"></script>
+    <script src="js/lib/chart.min.js" onerror="this.src='https://cdn.jsdelivr.net/npm/chart.js@4'"></script>
+    <script src="js/lib/crypto-js.min.js" onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js'"></script>
+</head>
+<body>
+    <!-- Page 1: Real-time Monitoring -->
+    <section id="page-monitor" class="page active">
+        <div class="page-header">
+            <h1>实时监控</h1>
+            <div id="connection-status" class="status-dot disconnected"></div>
+        </div>
+        <div id="sensor-cards" class="card-list">
+            <div class="empty-state">暂无数据，请在设置中检查连接</div>
+        </div>
+    </section>
+
+    <!-- Page 2: History Charts -->
+    <section id="page-chart" class="page">
+        <div class="page-header">
+            <h1>历史数据</h1>
+        </div>
+        <div class="chart-controls">
+            <div class="form-group">
+                <label for="datastream-select">数据流</label>
+                <select id="datastream-select"></select>
+            </div>
+            <div id="time-range-chips" class="chip-group">
+                <button class="chip active" data-range="today">今天</button>
+                <button class="chip" data-range="7days">7天</button>
+                <button class="chip" data-range="30days">30天</button>
+            </div>
+        </div>
+        <div class="chart-container">
+            <canvas id="history-chart"></canvas>
+        </div>
+        <div id="chart-loading" class="loading hidden">加载中...</div>
+    </section>
+
+    <!-- Page 3: Device Control -->
+    <section id="page-control" class="page">
+        <div class="page-header">
+            <h1>设备控制</h1>
+        </div>
+        <div class="control-section">
+            <div class="command-input-area">
+                <input type="text" id="custom-command" placeholder="输入命令文本...">
+                <button id="send-command-btn" class="btn btn-primary">发送</button>
+            </div>
+            <div class="shortcuts-header">
+                <span>快捷命令</span>
+                <button id="add-shortcut-btn" class="btn btn-small">+ 新增</button>
+            </div>
+            <div id="shortcut-grid" class="shortcut-grid"></div>
+            <div class="log-header">
+                <span>命令日志</span>
+                <button id="clear-log-btn" class="btn btn-small">清空</button>
+            </div>
+            <div id="command-log" class="command-log"></div>
+        </div>
+    </section>
+
+    <!-- Page 4: Connection Settings -->
+    <section id="page-settings" class="page">
+        <div class="page-header">
+            <h1>连接配置</h1>
+        </div>
+        <div class="settings-section">
+            <div class="form-group">
+                <label>平台模式</label>
+                <div id="mode-chips" class="chip-group">
+                    <button class="chip active" data-mode="onenet">OneNET</button>
+                    <button class="chip" data-mode="mqtt">MQTT</button>
+                </div>
+            </div>
+
+            <!-- Connection Status -->
+            <div id="settings-status" class="connection-status">
+                <span class="status-indicator disconnected"></span>
+                <span class="status-text">未连接</span>
+            </div>
+
+            <!-- OneNET Settings -->
+            <div id="onenet-fields" class="settings-form">
+                <fieldset>
+                    <legend>OneNET配置</legend>
+                    <div class="form-group">
+                        <label for="onenet-product-id">产品ID</label>
+                        <input type="text" id="onenet-product-id" placeholder="Product ID">
+                    </div>
+                    <div class="form-group">
+                        <label for="onenet-device-name">设备名称</label>
+                        <input type="text" id="onenet-device-name" placeholder="Device Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="onenet-device-key">设备密钥</label>
+                        <input type="text" id="onenet-device-key" placeholder="Device Key (Base64)">
+                    </div>
+                    <div class="form-group">
+                        <label for="onenet-device-id">设备ID (API用)</label>
+                        <input type="text" id="onenet-device-id" placeholder="Device ID for REST API">
+                    </div>
+                </fieldset>
+            </div>
+
+            <!-- MQTT Settings -->
+            <div id="mqtt-fields" class="settings-form hidden">
+                <fieldset>
+                    <legend>连接参数</legend>
+                    <div class="form-group">
+                        <label for="mqtt-protocol">协议</label>
+                        <select id="mqtt-protocol">
+                            <option value="ws">ws://</option>
+                            <option value="wss">wss://</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-broker">Broker地址</label>
+                        <input type="text" id="mqtt-broker" placeholder="mqtts.heclouds.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-port">端口</label>
+                        <input type="number" id="mqtt-port" placeholder="8083">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-path">路径</label>
+                        <input type="text" id="mqtt-path" placeholder="/mqtt">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-clientid">Client ID</label>
+                        <input type="text" id="mqtt-clientid" placeholder="ClientId">
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>身份验证</legend>
+                    <div class="form-group">
+                        <label for="mqtt-username">用户名</label>
+                        <input type="text" id="mqtt-username" placeholder="Username">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-password">密码</label>
+                        <input type="password" id="mqtt-password" placeholder="Password">
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>Token认证 (可选)</legend>
+                    <div class="form-group">
+                        <label for="mqtt-token-product">产品ID</label>
+                        <input type="text" id="mqtt-token-product" placeholder="Product ID">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-token-device">设备名称</label>
+                        <input type="text" id="mqtt-token-device" placeholder="Device Name">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-token-key">设备密钥</label>
+                        <input type="text" id="mqtt-token-key" placeholder="Device Key (Base64)">
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>主题</legend>
+                    <div class="form-group">
+                        <label for="mqtt-subscribe-topic">订阅主题</label>
+                        <input type="text" id="mqtt-subscribe-topic" placeholder="$sys/{pid}/{dname}/#">
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-publish-topic">发布主题</label>
+                        <input type="text" id="mqtt-publish-topic" placeholder="$sys/{pid}/{dname}/dp/post/json">
+                    </div>
+                </fieldset>
+
+                <fieldset>
+                    <legend>高级选项</legend>
+                    <div class="form-group">
+                        <label for="mqtt-qos">QoS</label>
+                        <select id="mqtt-qos">
+                            <option value="0">0 - At most once</option>
+                            <option value="1">1 - At least once</option>
+                            <option value="2">2 - Exactly once</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="mqtt-keepalive">Keepalive (秒)</label>
+                        <input type="number" id="mqtt-keepalive" placeholder="60">
+                    </div>
+                    <div class="form-group checkbox-group">
+                        <label>
+                            <input type="checkbox" id="mqtt-autoreconnect">
+                            自动重连
+                        </label>
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="settings-actions">
+                <button id="connect-btn" class="btn btn-primary">连接</button>
+                <button id="disconnect-btn" class="btn btn-danger" disabled>断开</button>
+            </div>
+            <div class="settings-actions">
+                <button id="save-settings-btn" class="btn btn-secondary">保存配置</button>
+                <button id="clear-cache-btn" class="btn btn-secondary">清除缓存</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bottom Tab Bar -->
+    <nav id="tab-bar" class="tab-bar">
+        <button class="tab active" data-page="monitor">
+            <span class="tab-icon">&#x1F4CA;</span>
+            <span class="tab-label">监控</span>
+        </button>
+        <button class="tab" data-page="chart">
+            <span class="tab-icon">&#x1F4C8;</span>
+            <span class="tab-label">历史</span>
+        </button>
+        <button class="tab" data-page="control">
+            <span class="tab-icon">&#x1F3AE;</span>
+            <span class="tab-label">控制</span>
+        </button>
+        <button class="tab" data-page="settings">
+            <span class="tab-icon">&#x2699;</span>
+            <span class="tab-label">设置</span>
+        </button>
+    </nav>
+
+    <!-- App scripts (order matters) -->
+    <script src="js/src/types.js"></script>
+    <script src="js/src/config.js"></script>
+    <script src="js/src/token.js"></script>
+    <script src="js/src/storage.js"></script>
+    <script src="js/src/mqtt-client.js"></script>
+    <script src="js/src/monitor-page.js"></script>
+    <script src="js/src/chart-page.js"></script>
+    <script src="js/src/control-page.js"></script>
+    <script src="js/src/settings-page.js"></script>
+    <script src="js/src/app.js"></script>
+</body>
+</html>

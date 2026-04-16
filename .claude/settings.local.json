@@ -1,0 +1,33 @@
+{
+  "permissions": {
+    "allow": [
+      "*",
+      "Read(//e/Project/Programming/Project/STM32/**)",
+      "Bash(cp -r FishPool.buy FishPool.buy.backup)",
+      "Bash(mkdir -p Libraries/User/sys)",
+      "Bash(mv SYS/sys.c SYS/sys.h Libraries/User/sys/)",
+      "Bash(mv User/stm32f10x_it.c Src/)",
+      "Bash(mv User/stm32f10x_it.h User/stm32f10x_conf.h Inc/)",
+      "Bash(rm SYS/main.c.orig)",
+      "Bash(rmdir SYS)",
+      "Bash(rmdir User)",
+      "Bash(cube-cmake --version)",
+      "Bash(cube-cmake --preset debug)",
+      "Bash(./gradlew clean:*)",
+      "Bash(tasklist)",
+      "Bash(findstr /i gradle)",
+      "Bash(timeout 10)",
+      "Bash(./gradlew --version)",
+      "Bash(./gradlew assembleDebug --no-daemon)",
+      "Bash(dir app\\\\build\\\\outputs\\\\apk\\\\debug\\\\app-debug.apk)",
+      "Bash(dir \"app\\\\build\\\\outputs\\\\apk\\\\debug\\\\app-debug.apk\")",
+      "Bash(adb devices:*)",
+      "Bash(copy \"android-emulator.bat\" \"android-emulator.bat.backup.$\\(date +%Y%m%d_%H%M%S\\)\")",
+      "Bash(npm init *)",
+      "Bash(npm install *)",
+      "Bash(npx tsc *)",
+      "Bash(ls \"e:/Project/Programming/Project/Android APP/fishtank12/app/src/main/assets/www/js/src/\"*.js)",
+      "Bash(./gradlew :app:assembleDebug)"
+    ]
+  }
+}

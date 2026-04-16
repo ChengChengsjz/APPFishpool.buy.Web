@@ -1,0 +1,102 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "TypeScript: Watch",
+            "type": "shell",
+            "command": "npx",
+            "args": [
+                "tsc",
+                "--project",
+                "app/src/main/assets/www/tsconfig.json",
+                "--watch",
+                "--preserveWatchOutput"
+            ],
+            "isBackground": true,
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": {
+                "owner": "typescript",
+                "fileLocation": "absolute",
+                "pattern": {
+                    "regexp": "^(?:TS)?(\\d+)\\s*\\)?:\\s*(.*)$",
+                    "code": 1,
+                    "message": 2
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "File change detected\\. Starting incremental compilation",
+                    "endsPattern": "Watching for file changes\\."
+                }
+            },
+            "runOptions": {
+                "runOn": "folderOpen"
+            }
+        },
+        {
+            "label": "TypeScript: Build",
+            "type": "shell",
+            "command": "npx",
+            "args": [
+                "tsc",
+                "--project",
+                "app/src/main/assets/www/tsconfig.json"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "group": "build",
+            "problemMatcher": "$tsc"
+        },
+        {
+            "label": "Gradle: Clean",
+            "type": "shell",
+            "command": "./gradlew clean",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Gradle: Build Debug",
+            "type": "shell",
+            "command": "./gradlew assembleDebug",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Gradle: Build Release",
+            "type": "shell",
+            "command": "./gradlew assembleRelease",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Gradle: Install Debug",
+            "type": "shell",
+            "command": "./gradlew installDebug",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "Gradle: Run Tests",
+            "type": "shell",
+            "command": "./gradlew test",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Gradle: Android Tests",
+            "type": "shell",
+            "command": "./gradlew connectedAndroidTest",
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "Gradle: Sync Dependencies",
+            "type": "shell",
+            "command": "./gradlew app:dependencies",
+            "group": "build",
+            "problemMatcher": []
+        }
+    ]
+}

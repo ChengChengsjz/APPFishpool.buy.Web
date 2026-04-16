@@ -1,0 +1,12 @@
+{
+  "name": "smart-home-iot",
+  "version": "1.0.0",
+  "description": "Smart Home IoT Monitoring WebView App",
+  "scripts": {
+    "build": "tsc --project app/src/main/assets/www/tsconfig.json",
+    "watch": "tsc --project app/src/main/assets/www/tsconfig.json --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}
