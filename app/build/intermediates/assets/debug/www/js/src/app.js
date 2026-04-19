@@ -35,13 +35,20 @@ var SmartHome;
         function updateMonitorStatus(status) {
             const dot = document.getElementById('connection-status');
             if (dot) {
-                dot.className = `status-dot ${status}`;
+                dot.className = `status-dot ${status === 'online' ? 'connected' : 'disconnected'}`;
             }
         }
         function init() {
             const config = SmartHome.Config.loadConfig();
             SmartHome.Storage.trimOlderThan(30);
             setupTabs();
+            console.log('App init - isConfigured:', SmartHome.Config.isConfigured());
+            // Initialize OneNET API client if configured (settings page may override with saved config)
+            if (SmartHome.Config.isConfigured()) {
+                console.log('App init - calling OneNetAPI.init');
+                SmartHome.OneNetAPI.init(config);
+            }
+            console.log('App init - calling MonitorPage.init');
             SmartHome.MonitorPage.init(config);
             SmartHome.ChartPage.init(config);
             SmartHome.ControlPage.init(config);

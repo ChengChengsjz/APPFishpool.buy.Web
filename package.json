@@ -7,6 +7,7 @@
     "watch": "tsc --project app/src/main/assets/www/tsconfig.json --watch"
   },
   "devDependencies": {
+    "mqtt": "^4.3.8",
     "typescript": "^5.4.0"
   }
 }

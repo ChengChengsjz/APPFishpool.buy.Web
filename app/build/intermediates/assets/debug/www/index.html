@@ -5,24 +5,45 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <title>Smart Home</title>
     <link rel="stylesheet" href="css/styles.css">
-    <!-- CDN libraries with local fallback -->
-    <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+    <!-- CDN libraries -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
     <!-- Local fallback libraries -->
-    <script src="js/lib/mqtt.min.js" onerror="this.src='https://unpkg.com/mqtt@5/dist/mqtt.min.js'"></script>
-    <script src="js/lib/chart.min.js" onerror="this.src='https://cdn.jsdelivr.net/npm/chart.js@4'"></script>
-    <script src="js/lib/crypto-js.min.js" onerror="this.src='https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js'"></script>
+    <script>
+        if (typeof Chart === 'undefined') {
+            var s = document.createElement('script');
+            s.src = 'js/lib/chart.min.js';
+            s.onerror = function() { var s2 = document.createElement('script'); s2.src = 'https://cdn.jsdelivr.net/npm/chart.js@4'; document.head.appendChild(s2); };
+            document.head.appendChild(s);
+        }
+        if (typeof CryptoJS === 'undefined') {
+            var s = document.createElement('script');
+            s.src = 'js/lib/crypto-js.min.js';
+            s.onerror = function() { var s2 = document.createElement('script'); s2.src = 'https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js'; document.head.appendChild(s2); };
+            document.head.appendChild(s);
+        }
+    </script>
 </head>
 <body>
     <!-- Page 1: Real-time Monitoring -->
     <section id="page-monitor" class="page active">
         <div class="page-header">
             <h1>实时监控</h1>
-            <div id="connection-status" class="status-dot disconnected"></div>
+            <div class="header-actions">
+                <select id="poll-rate-select" title="刷新频率" style="background:#f5f5f5;border:1px solid #ddd;border-radius:4px;padding:4px 8px;font-size:12px;color:#333;cursor:pointer;">
+                    <option value="1000">1秒</option>
+                    <option value="3000">3秒</option>
+                    <option value="5000">5秒</option>
+                    <option value="10000" selected>10秒</option>
+                    <option value="30000">30秒</option>
+                    <option value="60000">60秒</option>
+                </select>
+                <button id="add-card-btn" class="btn btn-small btn-primary">+ 添加</button>
+                <div id="connection-status" class="status-dot disconnected"></div>
+            </div>
         </div>
         <div id="sensor-cards" class="card-list">
-            <div class="empty-state">暂无数据，请在设置中检查连接</div>
+            <div class="empty-state">暂无数据，请在设置中配置连接</div>
         </div>
     </section>
 
@@ -55,7 +76,7 @@
         </div>
         <div class="control-section">
             <div class="command-input-area">
-                <input type="text" id="custom-command" placeholder="输入命令文本...">
+                <input type="text" id="custom-command" placeholder='输入 JSON 命令，如: {"valve": true}'>
                 <button id="send-command-btn" class="btn btn-primary">发送</button>
             </div>
             <div class="shortcuts-header">
@@ -74,148 +95,199 @@
     <!-- Page 4: Connection Settings -->
     <section id="page-settings" class="page">
         <div class="page-header">
-            <h1>连接配置</h1>
+            <h1>设置</h1>
         </div>
         <div class="settings-section">
-            <div class="form-group">
-                <label>平台模式</label>
-                <div id="mode-chips" class="chip-group">
-                    <button class="chip active" data-mode="onenet">OneNET</button>
-                    <button class="chip" data-mode="mqtt">MQTT</button>
-                </div>
-            </div>
-
             <!-- Connection Status -->
             <div id="settings-status" class="connection-status">
                 <span class="status-indicator disconnected"></span>
-                <span class="status-text">未连接</span>
+                <span class="status-text">未配置</span>
             </div>
 
-            <!-- OneNET Settings -->
-            <div id="onenet-fields" class="settings-form">
+            <!-- Editor Tabs -->
+            <div id="editor-tabs" class="editor-tabs"></div>
+
+            <!-- Connection Section -->
+            <div id="connection-section">
                 <fieldset>
-                    <legend>OneNET配置</legend>
+                    <legend>OneNET 配置</legend>
                     <div class="form-group">
-                        <label for="onenet-product-id">产品ID</label>
-                        <input type="text" id="onenet-product-id" placeholder="Product ID">
+                        <label for="onenet-product-id">产品ID (Product ID)</label>
+                        <input type="text" id="onenet-product-id" placeholder="如: 382J6WcAh6">
                     </div>
                     <div class="form-group">
-                        <label for="onenet-device-name">设备名称</label>
-                        <input type="text" id="onenet-device-name" placeholder="Device Name">
+                        <label for="onenet-device-name">设备名称 (Device Name)</label>
+                        <input type="text" id="onenet-device-name" placeholder="如: fishtank01">
                     </div>
                     <div class="form-group">
-                        <label for="onenet-device-key">设备密钥</label>
-                        <input type="text" id="onenet-device-key" placeholder="Device Key (Base64)">
-                    </div>
-                    <div class="form-group">
-                        <label for="onenet-device-id">设备ID (API用)</label>
-                        <input type="text" id="onenet-device-id" placeholder="Device ID for REST API">
+                        <label for="onenet-token">鉴权 Token</label>
+                        <input type="text" id="onenet-token" placeholder="version=2018-10-31&res=...">
                     </div>
                 </fieldset>
+
+                <div class="settings-actions">
+                    <button id="save-settings-btn" class="btn btn-primary">保存并连接</button>
+                    <button id="test-connection-btn" class="btn btn-secondary" disabled>测试连接</button>
+                </div>
+                <div class="settings-actions">
+                    <button id="clear-cache-btn" class="btn btn-secondary">清除缓存</button>
+                </div>
             </div>
 
-            <!-- MQTT Settings -->
-            <div id="mqtt-fields" class="settings-form hidden">
-                <fieldset>
-                    <legend>连接参数</legend>
-                    <div class="form-group">
-                        <label for="mqtt-protocol">协议</label>
-                        <select id="mqtt-protocol">
-                            <option value="ws">ws://</option>
-                            <option value="wss">wss://</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-broker">Broker地址</label>
-                        <input type="text" id="mqtt-broker" placeholder="mqtts.heclouds.com">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-port">端口</label>
-                        <input type="number" id="mqtt-port" placeholder="8083">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-path">路径</label>
-                        <input type="text" id="mqtt-path" placeholder="/mqtt">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-clientid">Client ID</label>
-                        <input type="text" id="mqtt-clientid" placeholder="ClientId">
-                    </div>
-                </fieldset>
-
-                <fieldset>
-                    <legend>身份验证</legend>
-                    <div class="form-group">
-                        <label for="mqtt-username">用户名</label>
-                        <input type="text" id="mqtt-username" placeholder="Username">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-password">密码</label>
-                        <input type="password" id="mqtt-password" placeholder="Password">
-                    </div>
-                </fieldset>
-
-                <fieldset>
-                    <legend>Token认证 (可选)</legend>
-                    <div class="form-group">
-                        <label for="mqtt-token-product">产品ID</label>
-                        <input type="text" id="mqtt-token-product" placeholder="Product ID">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-token-device">设备名称</label>
-                        <input type="text" id="mqtt-token-device" placeholder="Device Name">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-token-key">设备密钥</label>
-                        <input type="text" id="mqtt-token-key" placeholder="Device Key (Base64)">
-                    </div>
-                </fieldset>
-
-                <fieldset>
-                    <legend>主题</legend>
-                    <div class="form-group">
-                        <label for="mqtt-subscribe-topic">订阅主题</label>
-                        <input type="text" id="mqtt-subscribe-topic" placeholder="$sys/{pid}/{dname}/#">
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-publish-topic">发布主题</label>
-                        <input type="text" id="mqtt-publish-topic" placeholder="$sys/{pid}/{dname}/dp/post/json">
-                    </div>
-                </fieldset>
-
-                <fieldset>
-                    <legend>高级选项</legend>
-                    <div class="form-group">
-                        <label for="mqtt-qos">QoS</label>
-                        <select id="mqtt-qos">
-                            <option value="0">0 - At most once</option>
-                            <option value="1">1 - At least once</option>
-                            <option value="2">2 - Exactly once</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="mqtt-keepalive">Keepalive (秒)</label>
-                        <input type="number" id="mqtt-keepalive" placeholder="60">
-                    </div>
-                    <div class="form-group checkbox-group">
-                        <label>
-                            <input type="checkbox" id="mqtt-autoreconnect">
-                            自动重连
-                        </label>
-                    </div>
-                </fieldset>
+            <!-- Sensors Section -->
+            <div id="sensors-section" class="hidden">
+                <div class="data-model-header">
+                    <span>传感器列表</span>
+                    <button id="add-sensor-btn" class="btn btn-small btn-primary">+ 添加</button>
+                </div>
+                <div id="sensor-list" class="data-model-list"></div>
             </div>
 
-            <div class="settings-actions">
-                <button id="connect-btn" class="btn btn-primary">连接</button>
-                <button id="disconnect-btn" class="btn btn-danger" disabled>断开</button>
+            <!-- Controls Section -->
+            <div id="controls-section" class="hidden">
+                <div class="data-model-header">
+                    <span>控制器列表</span>
+                    <button id="add-control-btn" class="btn btn-small btn-primary">+ 添加</button>
+                </div>
+                <div id="control-list" class="data-model-list"></div>
             </div>
-            <div class="settings-actions">
-                <button id="save-settings-btn" class="btn btn-secondary">保存配置</button>
-                <button id="clear-cache-btn" class="btn btn-secondary">清除缓存</button>
+
+            <div style="margin-top: 16px;">
+                <button id="reset-model-btn" class="btn btn-secondary" style="width: 100%;">重置数据模型</button>
             </div>
         </div>
     </section>
+
+    <!-- Editor Modal -->
+    <div id="editor-modal" class="modal-overlay hidden" data-type="sensor">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">添加传感器</h3>
+                <button class="modal-close" id="modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="edit-id">内部ID (唯一英文标识，如 temp)</label>
+                    <input type="text" id="edit-id" placeholder="如: temp">
+                </div>
+                <div class="form-group">
+                    <label for="edit-name">显示名称</label>
+                    <input type="text" id="edit-name" placeholder="如: 温度">
+                </div>
+                <div class="form-group">
+                    <label for="edit-cloudkey">云端标识符 (OneNET 物模型属性名)</label>
+                    <input type="text" id="edit-cloudkey" placeholder="如: Temp">
+                </div>
+                <div class="form-group">
+                    <label for="edit-icon">图标</label>
+                    <input type="text" id="edit-icon" placeholder="如: fa-thermometer-half">
+                </div>
+                <div class="form-group">
+                    <label for="edit-color">颜色</label>
+                    <select id="edit-color">
+                        <option value="orange">橙色</option>
+                        <option value="blue" selected>蓝色</option>
+                        <option value="red">红色</option>
+                        <option value="green">绿色</option>
+                        <option value="slate">灰色</option>
+                        <option value="cyan">青色</option>
+                        <option value="purple">紫色</option>
+                        <option value="yellow">黄色</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-datatype">数据类型</label>
+                    <select id="edit-datatype">
+                        <option value="int32">整数 (int32)</option>
+                        <option value="float" selected>浮点数 (float)</option>
+                        <option value="double">双精度 (double)</option>
+                        <option value="bool">布尔 (bool)</option>
+                        <option value="string">字符串 (string)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-step">步长</label>
+                    <input type="number" id="edit-step" value="1" step="any">
+                </div>
+                <!-- Sensor-only fields -->
+                <div id="sensor-only-fields">
+                    <div class="form-group">
+                        <label for="edit-unit">单位</label>
+                        <input type="text" id="edit-unit" placeholder="如: ℃">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="edit-min">最小值</label>
+                            <input type="number" id="edit-min" value="0" step="any">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-max">最大值</label>
+                            <input type="number" id="edit-max" value="100" step="any">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="modal-cancel-btn" class="btn btn-secondary">取消</button>
+                <button id="modal-save-btn" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shortcut Editor Modal -->
+    <div id="shortcut-modal-overlay" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="shortcut-modal-title">添加快捷命令</h3>
+                <button class="modal-close" id="shortcut-modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="shortcut-edit-name">命令名称</label>
+                    <input type="text" id="shortcut-edit-name" placeholder="如: 设置温度">
+                </div>
+                <div class="form-group">
+                    <label for="shortcut-edit-param">参数名 (如 Temperature 或 CMD)</label>
+                    <input type="text" id="shortcut-edit-param" placeholder="如: Temperature">
+                </div>
+                <div class="form-group">
+                    <label for="shortcut-edit-value">参数值 (数字或字符串)</label>
+                    <input type="text" id="shortcut-edit-value" placeholder='如: 321 或 "4fsd"'>
+                </div>
+                <div style="background:#1e1e1e;color:#0f0;padding:8px;border-radius:4px;font:12px monospace;margin-top:8px;" id="shortcut-preview">
+                    预览: {}
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="shortcut-modal-cancel-btn" class="btn btn-secondary">取消</button>
+                <button id="shortcut-modal-save-btn" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Confirm Modal -->
+    <div id="send-modal-overlay" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>发送命令</h3>
+                <button class="modal-close" id="send-modal-close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>命令预览</label>
+                    <div style="background:#1e1e1e;color:#0f0;padding:10px;border-radius:4px;font:13px monospace;" id="send-modal-command">{"Temperature": {"value": 321}}</div>
+                </div>
+                <div class="form-group">
+                    <label>语法检查</label>
+                    <div style="font-weight:bold;" id="send-modal-status">✓ 语法正确</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="send-modal-cancel-btn" class="btn btn-secondary">取消</button>
+                <button id="send-modal-send-btn" class="btn btn-primary">发送</button>
+            </div>
+        </div>
+    </div>
 
     <!-- Bottom Tab Bar -->
     <nav id="tab-bar" class="tab-bar">
@@ -242,7 +314,7 @@
     <script src="js/src/config.js"></script>
     <script src="js/src/token.js"></script>
     <script src="js/src/storage.js"></script>
-    <script src="js/src/mqtt-client.js"></script>
+    <script src="js/src/onenet-api.js"></script>
     <script src="js/src/monitor-page.js"></script>
     <script src="js/src/chart-page.js"></script>
     <script src="js/src/control-page.js"></script>

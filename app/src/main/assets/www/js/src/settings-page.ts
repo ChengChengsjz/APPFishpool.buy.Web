@@ -1,100 +1,188 @@
 namespace SmartHome.SettingsPage {
-    type ConnectionStatus = 'connected' | 'disconnected' | 'connecting';
+    type ConnectionStatus = 'configured' | 'unconfigured' | 'testing' | 'online' | 'offline';
+    type EditorTab = 'connection' | 'sensors' | 'controls';
 
     let currentConfig: SmartHome.AppConfig;
-    let connectionStatus: ConnectionStatus = 'disconnected';
+    let connectionStatus: ConnectionStatus = 'unconfigured';
+    let dataModel: SmartHome.DataModel;
+    let activeEditorTab: EditorTab = 'connection';
+    let editingItemIndex: number = -1; // -1 = adding new, >= 0 = editing existing
 
     export function init(config: SmartHome.AppConfig, onStatusChange: (status: ConnectionStatus) => void): void {
         currentConfig = config;
+        dataModel = SmartHome.Config.getDataModel();
         renderForm();
         setupEventListeners(onStatusChange);
 
-        SmartHome.MQTTClient.onConnect(() => {
-            setConnectionStatus('connected', onStatusChange);
+        // Update status from API
+        SmartHome.OneNetAPI.onData((_data, isOnline) => {
+            setConnectionStatus(isOnline ? 'online' : 'offline', onStatusChange);
         });
-        SmartHome.MQTTClient.onError(() => {
-            setConnectionStatus('disconnected', onStatusChange);
-        });
-        SmartHome.MQTTClient.onReconnect(() => {
-            setConnectionStatus('connecting', onStatusChange);
+
+        SmartHome.OneNetAPI.onError((_err) => {
+            setConnectionStatus('offline', onStatusChange);
         });
     }
 
     function renderForm(): void {
-        const mode = currentConfig.mode;
+        // Connection fields
+        setVal('onenet-product-id', currentConfig.productId);
+        setVal('onenet-device-name', currentConfig.deviceName);
+        setVal('onenet-token', currentConfig.token);
 
-        const onenetFields = document.getElementById('onenet-fields');
-        const mqttFields = document.getElementById('mqtt-fields');
+        const testBtn = document.getElementById('test-connection-btn') as HTMLButtonElement;
+        const clearCacheBtn = document.getElementById('clear-cache-btn') as HTMLButtonElement;
+        if (testBtn) testBtn.disabled = !SmartHome.Config.isConfigured();
+        if (clearCacheBtn) clearCacheBtn.disabled = false;
 
-        if (mode === 'onenet') {
-            onenetFields?.classList.remove('hidden');
-            mqttFields?.classList.add('hidden');
+        // Render editor tabs
+        renderEditorTabs();
 
-            setVal('onenet-product-id', currentConfig.onenet.productId);
-            setVal('onenet-device-name', currentConfig.onenet.deviceName);
-            setVal('onenet-device-key', currentConfig.onenet.deviceKey);
-            setVal('onenet-device-id', currentConfig.onenet.deviceId);
-        } else {
-            onenetFields?.classList.add('hidden');
-            mqttFields?.classList.remove('hidden');
-
-            setVal('mqtt-protocol', currentConfig.mqtt.protocol);
-            setVal('mqtt-broker', currentConfig.mqtt.broker);
-            setVal('mqtt-port', String(currentConfig.mqtt.port));
-            setVal('mqtt-path', currentConfig.mqtt.path);
-            setVal('mqtt-clientid', currentConfig.mqtt.clientId);
-            setVal('mqtt-username', currentConfig.mqtt.username);
-            setVal('mqtt-password', currentConfig.mqtt.password);
-            setVal('mqtt-token-product', currentConfig.mqtt.tokenProduct);
-            setVal('mqtt-token-device', currentConfig.mqtt.tokenDevice);
-            setVal('mqtt-token-key', currentConfig.mqtt.tokenKey);
-            setVal('mqtt-subscribe-topic', currentConfig.mqtt.subscribeTopic);
-            setVal('mqtt-publish-topic', currentConfig.mqtt.publishTopic);
-            setVal('mqtt-qos', String(currentConfig.mqtt.qos));
-            setVal('mqtt-keepalive', String(currentConfig.mqtt.keepalive));
-
-            const autoreconnect = document.getElementById('mqtt-autoreconnect') as HTMLInputElement;
-            if (autoreconnect) autoreconnect.checked = currentConfig.mqtt.autoReconnect;
+        if (activeEditorTab === 'sensors') {
+            renderSensorList();
+        } else if (activeEditorTab === 'controls') {
+            renderControlList();
         }
-
-        document.querySelectorAll('#mode-chips .chip').forEach(chip => {
-            chip.classList.toggle('active', (chip as HTMLElement).dataset.mode === mode);
-        });
-
-        const connectBtn = document.getElementById('connect-btn') as HTMLButtonElement;
-        const disconnectBtn = document.getElementById('disconnect-btn') as HTMLButtonElement;
-        if (connectBtn) connectBtn.disabled = connectionStatus === 'connected' || connectionStatus === 'connecting';
-        if (disconnectBtn) disconnectBtn.disabled = connectionStatus === 'disconnected';
     }
 
-    function setupEventListeners(onStatusChange: (status: ConnectionStatus) => void): void {
-        document.querySelectorAll('#mode-chips .chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const mode = (chip as HTMLElement).dataset.mode as 'onenet' | 'mqtt';
-                currentConfig.mode = mode;
-                SmartHome.Config.saveConfig(currentConfig);
+    function renderEditorTabs(): void {
+        const container = document.getElementById('editor-tabs');
+        if (!container) return;
+
+        const tabs: { id: EditorTab; label: string }[] = [
+            { id: 'connection', label: '连接' },
+            { id: 'sensors', label: '传感器' },
+            { id: 'controls', label: '控制器' }
+        ];
+
+        container.innerHTML = tabs.map(t =>
+            `<button class="editor-tab ${activeEditorTab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+        ).join('');
+
+        container.querySelectorAll('.editor-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeEditorTab = (btn as HTMLElement).dataset.tab as EditorTab;
                 renderForm();
             });
         });
 
+        // Show/hide sections
+        document.getElementById('connection-section')?.classList.toggle('hidden', activeEditorTab !== 'connection');
+        document.getElementById('sensors-section')?.classList.toggle('hidden', activeEditorTab !== 'sensors');
+        document.getElementById('controls-section')?.classList.toggle('hidden', activeEditorTab !== 'controls');
+    }
+
+    function renderSensorList(): void {
+        const container = document.getElementById('sensor-list');
+        if (!container) return;
+
+        if (dataModel.sensors.length === 0) {
+            container.innerHTML = '<div class="empty-state">暂无传感器，点击下方按钮添加</div>';
+            return;
+        }
+
+        container.innerHTML = dataModel.sensors.map((s, i) => `
+            <div class="data-model-item">
+                <div class="data-model-item-icon ${s.color}"><i class="fas ${s.icon}"></i></div>
+                <div class="data-model-item-info">
+                    <div class="data-model-item-name">${escapeHtml(s.name)}</div>
+                    <div class="data-model-item-detail">${escapeHtml(s.cloudKey)} · ${escapeHtml(s.unit)} · ${s.dataType} · ${s.min}-${s.max}</div>
+                </div>
+                <div class="data-model-item-actions">
+                    <button class="btn-icon edit" data-type="sensor" data-idx="${i}"><i class="fas fa-pen"></i></button>
+                    <button class="btn-icon delete" data-type="sensor" data-idx="${i}"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+
+        container.querySelectorAll('.btn-icon.edit').forEach(btn => {
+            btn.addEventListener('click', () => openEditor('sensor', parseInt((btn as HTMLElement).dataset.idx || '-1')));
+        });
+        container.querySelectorAll('.btn-icon.delete').forEach(btn => {
+            btn.addEventListener('click', () => deleteItem('sensor', parseInt((btn as HTMLElement).dataset.idx || '-1')));
+        });
+    }
+
+    function renderControlList(): void {
+        const container = document.getElementById('control-list');
+        if (!container) return;
+
+        if (dataModel.controls.length === 0) {
+            container.innerHTML = '<div class="empty-state">暂无控制器，点击下方按钮添加</div>';
+            return;
+        }
+
+        container.innerHTML = dataModel.controls.map((c, i) => `
+            <div class="data-model-item">
+                <div class="data-model-item-icon ${c.color}"><i class="fas ${c.icon}"></i></div>
+                <div class="data-model-item-info">
+                    <div class="data-model-item-name">${escapeHtml(c.name)}</div>
+                    <div class="data-model-item-detail">${escapeHtml(c.cloudKey)} · ${c.dataType}</div>
+                </div>
+                <div class="data-model-item-actions">
+                    <button class="btn-icon edit" data-type="control" data-idx="${i}"><i class="fas fa-pen"></i></button>
+                    <button class="btn-icon delete" data-type="control" data-idx="${i}"><i class="fas fa-trash"></i></button>
+                </div>
+            </div>
+        `).join('');
+
+        container.querySelectorAll('.btn-icon.edit').forEach(btn => {
+            btn.addEventListener('click', () => openEditor('control', parseInt((btn as HTMLElement).dataset.idx || '-1')));
+        });
+        container.querySelectorAll('.btn-icon.delete').forEach(btn => {
+            btn.addEventListener('click', () => deleteItem('control', parseInt((btn as HTMLElement).dataset.idx || '-1')));
+        });
+    }
+
+    function setupEventListeners(onStatusChange: (status: ConnectionStatus) => void): void {
         const saveBtn = document.getElementById('save-settings-btn');
-        saveBtn?.addEventListener('click', () => {
+        saveBtn?.addEventListener('click', async () => {
             readFormValues();
             SmartHome.Config.saveConfig(currentConfig);
-            showToast('配置已保存');
+
+            SmartHome.OneNetAPI.init(currentConfig);
+            SmartHome.OneNetAPI.startPolling(10000);
+
+            setConnectionStatus('testing', onStatusChange);
+            renderForm();
+            showToast('配置已保存，正在连接...');
+
+            try {
+                const data = await SmartHome.OneNetAPI.fetchData();
+                if (data && Object.keys(data).length > 0) {
+                    setConnectionStatus('online', onStatusChange);
+                    showToast('连接成功！');
+                } else {
+                    setConnectionStatus('offline', onStatusChange);
+                    showToast('连接失败：未获取到数据');
+                }
+            } catch (e) {
+                setConnectionStatus('offline', onStatusChange);
+                showToast('连接失败: ' + (e as Error).message);
+            }
+            renderForm();
         });
 
-        const connectBtn = document.getElementById('connect-btn');
-        connectBtn?.addEventListener('click', () => {
+        const testBtn = document.getElementById('test-connection-btn');
+        testBtn?.addEventListener('click', async () => {
             readFormValues();
             SmartHome.Config.saveConfig(currentConfig);
-            doConnect(onStatusChange);
-        });
+            setConnectionStatus('testing', onStatusChange);
+            renderForm();
 
-        const disconnectBtn = document.getElementById('disconnect-btn');
-        disconnectBtn?.addEventListener('click', () => {
-            SmartHome.MQTTClient.disconnect();
-            setConnectionStatus('disconnected', onStatusChange);
+            try {
+                const data = await SmartHome.OneNetAPI.fetchData();
+                if (data && Object.keys(data).length > 0) {
+                    setConnectionStatus('online', onStatusChange);
+                    showToast('连接成功！');
+                } else {
+                    setConnectionStatus('offline', onStatusChange);
+                    showToast('连接失败：未获取到数据');
+                }
+            } catch (e) {
+                setConnectionStatus('offline', onStatusChange);
+                showToast('连接失败: ' + (e as Error).message);
+            }
             renderForm();
         });
 
@@ -104,7 +192,7 @@ namespace SmartHome.SettingsPage {
                 const keys: string[] = [];
                 for (let i = 0; i < localStorage.length; i++) {
                     const key = localStorage.key(i);
-                    if (key && (key.startsWith('fishtank_cache_') || key === 'fishtank_datastreams')) {
+                    if (key && (key.startsWith('fishtank_') && key !== 'fishtank_config' && key !== 'fishtank_data_model')) {
                         keys.push(key);
                     }
                 }
@@ -112,49 +200,37 @@ namespace SmartHome.SettingsPage {
                 showToast('缓存已清除');
             }
         });
+
+        // Add new sensor button
+        document.getElementById('add-sensor-btn')?.addEventListener('click', () => openEditor('sensor', -1));
+
+        // Add new control button
+        document.getElementById('add-control-btn')?.addEventListener('click', () => openEditor('control', -1));
+
+        // Reset data model button
+        document.getElementById('reset-model-btn')?.addEventListener('click', () => {
+            if (confirm('确定要重置数据模型吗？这将恢复默认传感器和控制器配置。')) {
+                dataModel = SmartHome.Config.resetDataModel();
+                showToast('数据模型已重置');
+                renderForm();
+            }
+        });
+
+        // Modal: save item
+        document.getElementById('modal-save-btn')?.addEventListener('click', () => saveEditorItem());
+        // Modal: close buttons
+        document.getElementById('modal-close-btn')?.addEventListener('click', closeEditor);
+        document.getElementById('modal-cancel-btn')?.addEventListener('click', closeEditor);
+        // Close on overlay click
+        document.getElementById('editor-modal')?.addEventListener('click', (e) => {
+            if ((e.target as HTMLElement).id === 'editor-modal') closeEditor();
+        });
     }
 
     function readFormValues(): void {
-        currentConfig.mode = getChipValue('#mode-chips', 'mode') as 'onenet' | 'mqtt' || currentConfig.mode;
-
-        currentConfig.onenet.productId = getVal('onenet-product-id');
-        currentConfig.onenet.deviceName = getVal('onenet-device-name');
-        currentConfig.onenet.deviceKey = getVal('onenet-device-key');
-        currentConfig.onenet.deviceId = getVal('onenet-device-id');
-
-        currentConfig.mqtt.protocol = getVal('mqtt-protocol') as 'ws' | 'wss';
-        currentConfig.mqtt.broker = getVal('mqtt-broker');
-        currentConfig.mqtt.port = parseInt(getVal('mqtt-port')) || 8083;
-        currentConfig.mqtt.path = getVal('mqtt-path');
-        currentConfig.mqtt.clientId = getVal('mqtt-clientid');
-        currentConfig.mqtt.username = getVal('mqtt-username');
-        currentConfig.mqtt.password = getVal('mqtt-password');
-        currentConfig.mqtt.tokenProduct = getVal('mqtt-token-product');
-        currentConfig.mqtt.tokenDevice = getVal('mqtt-token-device');
-        currentConfig.mqtt.tokenKey = getVal('mqtt-token-key');
-        currentConfig.mqtt.subscribeTopic = getVal('mqtt-subscribe-topic');
-        currentConfig.mqtt.publishTopic = getVal('mqtt-publish-topic');
-        currentConfig.mqtt.qos = parseInt(getVal('mqtt-qos')) || 0;
-        currentConfig.mqtt.keepalive = parseInt(getVal('mqtt-keepalive')) || 60;
-        currentConfig.mqtt.autoReconnect = (document.getElementById('mqtt-autoreconnect') as HTMLInputElement)?.checked || false;
-
-        if (currentConfig.mode === 'onenet') {
-            currentConfig.mqtt.subscribeTopic = `$sys/${currentConfig.onenet.productId}/${currentConfig.onenet.deviceName}/#`;
-            currentConfig.mqtt.publishTopic = `$sys/${currentConfig.onenet.productId}/${currentConfig.onenet.deviceName}/dp/post/json`;
-        }
-    }
-
-    function doConnect(onStatusChange: (status: ConnectionStatus) => void): void {
-        setConnectionStatus('connecting', onStatusChange);
-        renderForm();
-
-        try {
-            SmartHome.MQTTClient.connect(currentConfig);
-        } catch (e) {
-            setConnectionStatus('disconnected', onStatusChange);
-            renderForm();
-            showToast('连接失败: ' + (e as Error).message);
-        }
+        currentConfig.productId = getVal('onenet-product-id');
+        currentConfig.deviceName = getVal('onenet-device-name');
+        currentConfig.token = getVal('onenet-token');
     }
 
     function setConnectionStatus(status: ConnectionStatus, onStatusChange: (status: ConnectionStatus) => void): void {
@@ -164,21 +240,18 @@ namespace SmartHome.SettingsPage {
         const indicator = document.querySelector('#settings-status .status-indicator');
         const text = document.querySelector('#settings-status .status-text');
         if (indicator) {
-            indicator.className = `status-indicator ${status}`;
+            indicator.className = `status-indicator ${status === 'online' ? 'connected' : status === 'testing' ? 'connecting' : 'disconnected'}`;
         }
         if (text) {
             const labels: Record<ConnectionStatus, string> = {
-                connected: '已连接',
-                disconnected: '未连接',
-                connecting: '连接中...'
+                configured: '已配置',
+                unconfigured: '未配置',
+                testing: '测试中...',
+                online: '设备在线',
+                offline: '设备离线'
             };
             text.textContent = labels[status];
         }
-
-        const connectBtn = document.getElementById('connect-btn') as HTMLButtonElement;
-        const disconnectBtn = document.getElementById('disconnect-btn') as HTMLButtonElement;
-        if (connectBtn) connectBtn.disabled = status !== 'disconnected';
-        if (disconnectBtn) disconnectBtn.disabled = status === 'disconnected';
     }
 
     function getVal(id: string): string {
@@ -191,17 +264,155 @@ namespace SmartHome.SettingsPage {
         if (el) el.value = value;
     }
 
-    function getChipValue(container: string, dataAttr: string): string {
-        const active = document.querySelector(`${container} .chip.active`);
-        return active ? (active as HTMLElement).dataset[dataAttr] || '' : '';
-    }
-
     function showToast(msg: string): void {
         const toast = document.createElement('div');
         toast.className = 'toast';
         toast.textContent = msg;
         document.body.appendChild(toast);
         setTimeout(() => toast.remove(), 2500);
+    }
+
+    function escapeHtml(str: string): string {
+        const div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+    }
+
+    // ---- Editor Modal ----
+
+    function openEditor(type: 'sensor' | 'control', index: number): void {
+        editingItemIndex = index;
+        const isEditing = index >= 0;
+        const item = isEditing
+            ? (type === 'sensor' ? dataModel.sensors[index] : dataModel.controls[index])
+            : null;
+
+        const modal = document.getElementById('editor-modal');
+        if (!modal) return;
+
+        modal.classList.remove('hidden');
+
+        // Set title
+        document.getElementById('modal-title')!.textContent = isEditing
+            ? (type === 'sensor' ? '编辑传感器' : '编辑控制器')
+            : (type === 'sensor' ? '添加传感器' : '添加控制器');
+
+        // Toggle sensor-only fields
+        const sensorFields = document.getElementById('sensor-only-fields');
+        if (sensorFields) sensorFields.classList.toggle('hidden', type !== 'sensor');
+
+        // Set values
+        const field = (id: string) => document.getElementById(id) as HTMLInputElement;
+        field('edit-id').value = isEditing ? (item as any).id : '';
+        field('edit-id').disabled = isEditing; // ID can't change when editing
+        field('edit-name').value = isEditing ? (item as any).name : '';
+        field('edit-cloudkey').value = isEditing ? (item as any).cloudKey : '';
+        field('edit-icon').value = isEditing ? (item as any).icon : (type === 'sensor' ? 'fa-microchip' : 'fa-plug');
+        field('edit-color').value = isEditing ? (item as any).color : 'blue';
+        field('edit-datatype').value = isEditing ? (item as any).dataType : (type === 'sensor' ? 'float' : 'bool');
+        field('edit-step').value = isEditing ? String((item as any).step) : '1';
+
+        if (type === 'sensor') {
+            field('edit-unit').value = isEditing ? (item as SmartHome.SensorConfig).unit : '';
+            field('edit-min').value = isEditing ? String((item as SmartHome.SensorConfig).min) : '0';
+            field('edit-max').value = isEditing ? String((item as SmartHome.SensorConfig).max) : '100';
+        }
+
+        // Store type for save
+        (document.getElementById('editor-modal') as HTMLElement).dataset.type = type;
+    }
+
+    function closeEditor(): void {
+        const modal = document.getElementById('editor-modal');
+        if (modal) modal.classList.add('hidden');
+        editingItemIndex = -1;
+    }
+
+    function saveEditorItem(): void {
+        const modal = document.getElementById('editor-modal');
+        if (!modal) return;
+
+        const type = modal.dataset.type as 'sensor' | 'control';
+        const field = (id: string) => (document.getElementById(id) as HTMLInputElement).value.trim();
+
+        const id = field('edit-id');
+        const name = field('edit-name');
+        const cloudKey = field('edit-cloudkey');
+        const icon = field('edit-icon');
+        const color = field('edit-color');
+        const dataType = field('edit-datatype') as any;
+        const step = parseFloat(field('edit-step')) || 1;
+
+        // Validate
+        if (!id || !/^[a-zA-Z0-9_]+$/.test(id)) {
+            showToast('内部ID 只能包含字母、数字和下划线');
+            return;
+        }
+        if (!name || !cloudKey) {
+            showToast('请填写所有必填项');
+            return;
+        }
+
+        // Check for duplicate IDs (across both sensors and controls)
+        const allIds = [...dataModel.sensors.map(s => s.id), ...dataModel.controls.map(c => c.id)];
+        const isEditing = editingItemIndex >= 0;
+        const currentId = isEditing
+            ? (type === 'sensor' ? dataModel.sensors[editingItemIndex].id : dataModel.controls[editingItemIndex].id)
+            : null;
+
+        if (!isEditing && allIds.includes(id)) {
+            showToast('该 ID 已存在');
+            return;
+        }
+        if (isEditing && currentId !== id && allIds.includes(id)) {
+            showToast('该 ID 已存在');
+            return;
+        }
+
+        if (type === 'sensor') {
+            const unit = field('edit-unit');
+            const min = parseFloat(field('edit-min')) || 0;
+            const max = parseFloat(field('edit-max')) || 100;
+
+            const sensor: SmartHome.SensorConfig = { id, name, cloudKey, icon, color, unit, min, max, dataType, step };
+
+            if (isEditing) {
+                dataModel.sensors[editingItemIndex] = sensor;
+            } else {
+                dataModel.sensors.push(sensor);
+            }
+        } else {
+            const control: SmartHome.ControlConfig = { id, name, cloudKey, icon, color, dataType, step };
+
+            if (isEditing) {
+                dataModel.controls[editingItemIndex] = control;
+            } else {
+                dataModel.controls.push(control);
+            }
+        }
+
+        SmartHome.Config.saveDataModel(dataModel);
+        closeEditor();
+        renderForm();
+        showToast(isEditing ? '已保存' : '已添加');
+
+        // Refresh monitor page cards
+        SmartHome.MonitorPage.resetCards();
+    }
+
+    function deleteItem(type: 'sensor' | 'control', index: number): void {
+        if (!confirm('确定要删除吗？')) return;
+
+        if (type === 'sensor') {
+            dataModel.sensors.splice(index, 1);
+        } else {
+            dataModel.controls.splice(index, 1);
+        }
+
+        SmartHome.Config.saveDataModel(dataModel);
+        renderForm();
+        SmartHome.MonitorPage.resetCards();
+        showToast('已删除');
     }
 
     export function getConfig(): SmartHome.AppConfig {

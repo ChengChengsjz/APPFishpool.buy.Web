@@ -1,40 +1,36 @@
 namespace SmartHome {
     export interface AppConfig {
-        mode: 'onenet' | 'mqtt';
-        onenet: OneNETConfig;
-        mqtt: MqttConfig;
-    }
-
-    export interface OneNETConfig {
         productId: string;
         deviceName: string;
-        deviceKey: string;
-        deviceId: string;
+        token: string;
     }
 
-    export interface MqttConfig {
-        protocol: 'ws' | 'wss';
-        broker: string;
-        port: number;
-        path: string;
-        clientId: string;
-        username: string;
-        password: string;
-        tokenProduct: string;
-        tokenDevice: string;
-        tokenKey: string;
-        subscribeTopic: string;
-        publishTopic: string;
-        qos: number;
-        keepalive: number;
-        autoReconnect: boolean;
-    }
-
-    export interface SensorData {
+    export interface SensorConfig {
+        id: string;
         name: string;
-        value: number | string;
-        timestamp: number;
-        unit?: string;
+        cloudKey: string;
+        icon: string;
+        color: string;
+        unit: string;
+        min: number;
+        max: number;
+        dataType: 'int32' | 'float' | 'double' | 'string';
+        step: number;
+    }
+
+    export interface ControlConfig {
+        id: string;
+        name: string;
+        cloudKey: string;
+        icon: string;
+        color: string;
+        dataType: 'int32' | 'float' | 'double' | 'bool' | 'string';
+        step: number;
+    }
+
+    export interface DataModel {
+        sensors: SensorConfig[];
+        controls: ControlConfig[];
     }
 
     export interface DataPoint {
@@ -45,6 +41,8 @@ namespace SmartHome {
     export interface Shortcut {
         name: string;
         command: string;
+        paramName?: string;
+        value?: string;
     }
 
     export interface LogEntry {
@@ -52,28 +50,26 @@ namespace SmartHome {
         command: string;
     }
 
-    export interface OneNETDatapointResponse {
-        errno: number;
-        error: string;
+    // OneNET Studio API response types
+    export interface OneNETPropertyResponse {
+        code: number;
+        msg: string;
+        data: Array<{
+            identifier: string;
+            value: string | number | boolean;
+        }>;
+    }
+
+    export interface OneNETDeviceStatusResponse {
+        code: number;
+        msg: string;
         data: {
-            count: string;
-            cursor?: string;
-            datastreams: OneNETDatastream[];
+            status: number | string;
         };
     }
 
-    export interface OneNETDatastream {
-        id: string;
-        datapoints: OneNETRawDatapoint[];
-    }
-
-    export interface OneNETRawDatapoint {
-        at: string;
-        value: string | number;
-    }
-
-    export interface MQTTMessagePayload {
-        id?: number;
-        dp: Record<string, Array<{ v: number | string; t?: string }>>;
+    export interface OneNETSetPropertyResponse {
+        code: number;
+        msg: string;
     }
 }

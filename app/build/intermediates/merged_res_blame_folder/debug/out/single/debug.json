@@ -1,18 +1,178 @@
 [
     {
-        "merged": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-merged_res-29:\\layout_activity_main.xml.flat",
-        "source": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-main-31:\\layout\\activity_main.xml"
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-xxxhdpi_ic_launcher_round.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-xxxhdpi/ic_launcher_round.webp"
     },
     {
-        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "com.example.smarthome.app-main-31:/mipmap-anydpi-v26/ic_launcher.xml"
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable-v24_ic_launcher_foreground.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable-v24/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_fmata.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/fmata.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_closelock.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/closelock.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-mdpi_flasj.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-mdpi/flasj.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-mdpi_ic_launcher.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-mdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_lin_shape.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/lin_shape.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_unlock.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/unlock.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_sdhjasda.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/sdhjasda.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-xhdpi_ic_launcher.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-xhdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-merged_res-29:\\drawable_ic_launcher_foreground.xml.flat",
+        "source": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-main-31:\\drawable\\ic_launcher_foreground.xml"
     },
     {
         "merged": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-merged_res-29:\\xml_network_security_config.xml.flat",
         "source": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-main-31:\\xml\\network_security_config.xml"
     },
     {
-        "merged": "com.example.smarthome.app-merged_res-29:/drawable_ic_launcher_foreground.xml.flat",
-        "source": "com.example.smarthome.app-main-31:/drawable/ic_launcher_foreground.xml"
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-xxxhdpi_ic_launcher.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-xxxhdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_setting_button_track.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/setting_button_track.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_ic_launcher.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/layout_dialog_login.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/layout/dialog_login.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_ic_launcher_round.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_smoke.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/smoke.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-xxhdpi_ic_launcher_round.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-xxhdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_setting_on.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/setting_on.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/xml_backup_rules.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/xml/backup_rules.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-mdpi_ic_launcher_round.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-mdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/ic_launcher_background.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-xhdpi_ic_launcher_round.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-xhdpi/ic_launcher_round.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_backcloc.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/backcloc.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-anydpi-v26/ic_launcher_round.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-mdpi_jia.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-mdpi/jia.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_fire.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/fire.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_quan_shape.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/quan_shape.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_setting_off_track.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/setting_off_track.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_sd.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/sd.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_setting_button_thumb.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/setting_button_thumb.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-xxhdpi_ic_launcher.webp.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-xxhdpi/ic_launcher.webp"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_onbanck.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/onbanck.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_jj_shape.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/jj_shape.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-hdpi_wd.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-hdpi/wd.png"
+    },
+    {
+        "merged": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-merged_res-29:\\layout_activity_main.xml.flat",
+        "source": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-main-31:\\layout\\activity_main.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/mipmap-mdpi_jian.png.flat",
+        "source": "com.example.smarthome.app-main-31:/mipmap-mdpi/jian.png"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/xml_data_extraction_rules.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/xml/data_extraction_rules.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_setting_off.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/setting_off.xml"
+    },
+    {
+        "merged": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-merged_res-29:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\ChengCheng\\.gradle\\daemon\\8.0\\com.example.smarthome.app-main-31:\\mipmap-anydpi-v26\\ic_launcher.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_backtext.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/backtext.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_setting_on_track.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/setting_on_track.xml"
+    },
+    {
+        "merged": "com.example.smarthome.app-merged_res-29:/drawable_item_shape.xml.flat",
+        "source": "com.example.smarthome.app-main-31:/drawable/item_shape.xml"
     }
 ]

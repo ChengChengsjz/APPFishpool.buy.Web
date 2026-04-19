@@ -33,10 +33,10 @@ namespace SmartHome.App {
         }
     }
 
-    function updateMonitorStatus(status: 'connected' | 'disconnected' | 'connecting'): void {
+    function updateMonitorStatus(status: 'online' | 'offline' | 'testing' | 'unconfigured' | 'configured'): void {
         const dot = document.getElementById('connection-status');
         if (dot) {
-            dot.className = `status-dot ${status}`;
+            dot.className = `status-dot ${status === 'online' ? 'connected' : 'disconnected'}`;
         }
     }
 
@@ -47,6 +47,15 @@ namespace SmartHome.App {
 
         setupTabs();
 
+        console.log('App init - isConfigured:', SmartHome.Config.isConfigured());
+
+        // Initialize OneNET API client if configured (settings page may override with saved config)
+        if (SmartHome.Config.isConfigured()) {
+            console.log('App init - calling OneNetAPI.init');
+            SmartHome.OneNetAPI.init(config);
+        }
+
+        console.log('App init - calling MonitorPage.init');
         SmartHome.MonitorPage.init(config);
         SmartHome.ChartPage.init(config);
         SmartHome.ControlPage.init(config);

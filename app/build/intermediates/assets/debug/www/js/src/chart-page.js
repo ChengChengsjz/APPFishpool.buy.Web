@@ -5,10 +5,8 @@ var SmartHome;
     (function (ChartPage) {
         let chart = null;
         let currentRange = 'today';
-        let currentConfig = null;
         let refreshTimer = null;
         function init(config) {
-            currentConfig = config;
             populateDatastreamDropdown();
             setupChart();
             setupEventListeners();
@@ -44,6 +42,7 @@ var SmartHome;
             chart = new window.Chart(ctx, {
                 type: 'line',
                 data: {
+                    labels: [],
                     datasets: [{
                             label: '数据',
                             data: [],
@@ -60,20 +59,20 @@ var SmartHome;
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => items[0]?.label || '',
+                                label: (item) => `${item.parsed.y}`
+                            }
+                        }
                     },
                     scales: {
                         x: {
-                            type: 'time',
-                            time: {
-                                tooltipFormat: 'yyyy-MM-dd HH:mm:ss',
-                                displayFormats: {
-                                    hour: 'HH:mm',
-                                    day: 'MM-dd',
-                                    week: 'MM-dd'
-                                }
+                            ticks: {
+                                maxRotation: 45,
+                                maxTicksLimit: 8
                             },
-                            ticks: { maxRotation: 45 },
                             grid: { color: 'rgba(0,0,0,0.05)' }
                         },
                         y: {
@@ -114,7 +113,7 @@ var SmartHome;
                     return [todayStart.getTime(), now];
             }
         }
-        async function loadChartData() {
+        function loadChartData() {
             const select = document.getElementById('datastream-select');
             if (!select || !select.value)
                 return;
@@ -123,59 +122,15 @@ var SmartHome;
             const loading = document.getElementById('chart-loading');
             if (loading)
                 loading.classList.remove('hidden');
-            let data = [];
-            const mode = SmartHome.Config.getMode();
-            if (mode === 'onenet') {
-                data = await fetchFromApi(name, from, to);
-            }
-            else {
-                data = SmartHome.Storage.getRange(name, from, to);
-            }
+            // Read from localStorage cache (populated by monitor-page HTTP polling)
+            const data = SmartHome.Storage.getRange(name, from, to);
             updateChart(data, name);
             if (loading)
                 loading.classList.add('hidden');
         }
-        async function fetchFromApi(name, from, to) {
-            if (!currentConfig)
-                return [];
-            const deviceId = currentConfig.onenet.deviceId;
-            if (!deviceId) {
-                console.error('No device ID configured for REST API');
-                return [];
-            }
-            const startTime = new Date(from).toISOString();
-            const endTime = new Date(to).toISOString();
-            const token = SmartHome.Token.generateToken(currentConfig.onenet.productId, currentConfig.onenet.deviceName, currentConfig.onenet.deviceKey);
-            const url = `${SmartHome.Config.DEFAULT_ONENET_API_BASE}/devices/${deviceId}/datapoints?datastream_id=${encodeURIComponent(name)}&start=${encodeURIComponent(startTime)}&end=${encodeURIComponent(endTime)}&limit=6000&sort=ASC`;
-            try {
-                const resp = await fetch(url, {
-                    headers: { 'Authorization': token }
-                });
-                if (!resp.ok) {
-                    console.error('API error:', resp.status);
-                    return [];
-                }
-                const json = await resp.json();
-                const allPoints = [];
-                if (json.errno === 0 && json.data?.datastreams) {
-                    for (const ds of json.data.datastreams) {
-                        if (ds.datapoints) {
-                            for (const dp of ds.datapoints) {
-                                const val = typeof dp.value === 'number' ? dp.value : parseFloat(String(dp.value));
-                                const ts = new Date(dp.at).getTime();
-                                if (!isNaN(val) && !isNaN(ts)) {
-                                    allPoints.push({ timestamp: ts, value: val });
-                                }
-                            }
-                        }
-                    }
-                }
-                return allPoints;
-            }
-            catch (e) {
-                console.error('Failed to fetch from API:', e);
-                return [];
-            }
+        function formatLabel(ts) {
+            const d = new Date(ts);
+            return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
         }
         function updateChart(data, label) {
             if (!chart)
@@ -186,11 +141,9 @@ var SmartHome;
                 pointRadius = 0;
             else if (pointCount > 50)
                 pointRadius = 2;
+            chart.data.labels = data.map(d => formatLabel(d.timestamp));
             chart.data.datasets[0].label = label;
-            chart.data.datasets[0].data = data.map(d => ({
-                x: d.timestamp,
-                y: d.value
-            }));
+            chart.data.datasets[0].data = data.map(d => d.value);
             chart.data.datasets[0].pointRadius = pointRadius;
             chart.update();
         }
